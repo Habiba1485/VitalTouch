@@ -42,37 +42,18 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   List<HeartRateData> heartRateData = [];
-  late Timer _timer;
   int currentBPM = 78;
   int minBPM = 60;
   int maxBPM = 120;
+
+  bool isConnected = false;
+  Timer? _bpmTimer;
+  bool _alertShown = false;
 
   @override
   void initState() {
     super.initState();
     _loadThresholds();
-
-    _timer = Timer.periodic(const Duration(seconds: 2), (_) {
-      setState(() {
-        currentBPM = 70 + Random().nextInt(20); // Simulate heart rate
-        heartRateData.add(HeartRateData(DateTime.now(), currentBPM));
-        if (heartRateData.length > 20) {
-          heartRateData.removeAt(0);
-        }
-
-        // Check thresholds and show alert if needed
-        if (currentBPM < minBPM || currentBPM > maxBPM) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                "⚠️ Heart rate ${currentBPM} bpm is outside threshold!",
-              ),
-              backgroundColor: Colors.orange,
-            ),
-          );
-        }
-      });
-    });
   }
 
   Future<void> _loadThresholds() async {
@@ -83,9 +64,41 @@ class _DashboardPageState extends State<DashboardPage> {
     });
   }
 
+  void startMockBPMStream() {
+    _bpmTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      setState(() {
+        currentBPM = 70 + Random().nextInt(20);
+        heartRateData.add(HeartRateData(DateTime.now(), currentBPM));
+        if (heartRateData.length > 20) {
+          heartRateData.removeAt(0);
+        }
+
+        if ((currentBPM < minBPM || currentBPM > maxBPM) && !_alertShown) {
+          _alertShown = true;
+          showDialog(
+            context: context,
+            builder: (_) => AlertDialog(
+              title: const Text('⚠️ Warning'),
+              content: Text('Heart rate $currentBPM bpm is outside the threshold!'),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _alertShown = false;
+                  },
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+        }
+      });
+    });
+  }
+
   @override
   void dispose() {
-    _timer.cancel();
+    _bpmTimer?.cancel();
     super.dispose();
   }
 
@@ -94,13 +107,13 @@ class _DashboardPageState extends State<DashboardPage> {
       height: 200,
       child: LineChart(
         LineChartData(
-          titlesData: FlTitlesData(
+          titlesData: const FlTitlesData(
             leftTitles: AxisTitles(
               sideTitles: SideTitles(showTitles: true, reservedSize: 30),
             ),
             bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
           ),
-          gridData: FlGridData(show: false),
+          gridData: const FlGridData(show: false),
           borderData: FlBorderData(show: true),
           lineBarsData: [
             LineChartBarData(
@@ -117,7 +130,7 @@ class _DashboardPageState extends State<DashboardPage> {
               isCurved: true,
               color: Colors.red,
               belowBarData: BarAreaData(show: false),
-              dotData: FlDotData(show: false),
+              dotData: const FlDotData(show: false),
             ),
           ],
         ),
@@ -136,6 +149,26 @@ class _DashboardPageState extends State<DashboardPage> {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
+            ElevatedButton.icon(
+              onPressed: () {
+                if (!isConnected) {
+                  setState(() {
+                    isConnected = true;
+                  });
+                  startMockBPMStream();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Connected to VitalTouch-Mock")),
+                  );
+                }
+              },
+              icon: const Icon(Icons.bluetooth_searching),
+              label: Text(isConnected ? "Connected" : "Scan / Connect"),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: isConnected ? Colors.green : Colors.blueGrey,
+                foregroundColor: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 16),
             const Text('Heart Rate:', style: TextStyle(fontSize: 24)),
             const SizedBox(height: 16),
             _buildHeartRateChart(),
@@ -143,24 +176,19 @@ class _DashboardPageState extends State<DashboardPage> {
             ElevatedButton.icon(
               onPressed: () async {
                 SharedPreferences prefs = await SharedPreferences.getInstance();
-                List<String> contacts =
-                    prefs.getStringList('emergency_contacts') ?? [];
+                List<String> contacts = prefs.getStringList('emergency_contacts') ?? [];
 
                 if (!mounted) return;
                 if (contacts.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text("No emergency contacts found!"),
-                    ),
+                    const SnackBar(content: Text("No emergency contacts found!")),
                   );
                 } else {
                   for (var number in contacts) {
                     debugPrint("Sending SOS to $number...");
                   }
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text("SOS sent to emergency contacts!"),
-                    ),
+                    const SnackBar(content: Text("SOS sent to emergency contacts!")),
                   );
                 }
               },
@@ -169,10 +197,7 @@ class _DashboardPageState extends State<DashboardPage> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 15,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
               ),
             ),
             const SizedBox(height: 16),
@@ -180,9 +205,7 @@ class _DashboardPageState extends State<DashboardPage> {
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    builder: (context) => const EmergencyContactsPage(),
-                  ),
+                  MaterialPageRoute(builder: (context) => const EmergencyContactsPage()),
                 );
               },
               icon: const Icon(Icons.contacts),
@@ -197,9 +220,7 @@ class _DashboardPageState extends State<DashboardPage> {
               onPressed: () async {
                 await Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    builder: (context) => const ThresholdSettingsPage(),
-                  ),
+                  MaterialPageRoute(builder: (context) => const ThresholdSettingsPage()),
                 );
                 await _loadThresholds(); // Reload after saving
               },
@@ -215,9 +236,7 @@ class _DashboardPageState extends State<DashboardPage> {
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    builder: (context) => const BluetoothScanPage(),
-                  ),
+                  MaterialPageRoute(builder: (context) => const BluetoothScanPage()),
                 );
               },
               icon: const Icon(Icons.bluetooth),

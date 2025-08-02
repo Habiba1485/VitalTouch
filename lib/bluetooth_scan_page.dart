@@ -19,6 +19,11 @@ class _BluetoothScanPageState extends State<BluetoothScanPage> {
     startScan();
   }
 
+
+
+
+
+
   Future<void> startScan() async {
     try {
       await FlutterBluePlus.startScan(timeout: const Duration(seconds: 5));

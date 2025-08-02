@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class EmergencyContactsPage extends StatefulWidget {
-  const EmergencyContactsPage({Key? key}) : super(key: key);
+  const EmergencyContactsPage({super.key});
 
   @override
   _EmergencyContactsPageState createState() => _EmergencyContactsPageState();
@@ -53,39 +53,39 @@ class _EmergencyContactsPageState extends State<EmergencyContactsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Emergency Contacts")),
+      appBar: AppBar(title: const Text("Emergency Contacts")),
       body: Padding(
-        padding: EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
             TextField(
               controller: _controller,
               keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 labelText: "Enter phone number",
                 border: OutlineInputBorder(),
               ),
             ),
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
             ElevatedButton.icon(
               onPressed: _addContact,
-              icon: Icon(Icons.add),
-              label: Text("Add Contact"),
+              icon: const Icon(Icons.add),
+              label: const Text("Add Contact"),
             ),
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
             Expanded(
               child: contacts.isEmpty
-                  ? Center(child: Text("No contacts added yet"))
+                  ? const Center(child: Text("No contacts added yet"))
                   : ListView.builder(
                       itemCount: contacts.length,
                       itemBuilder: (context, index) {
                         return ListTile(
-                          leading: Icon(Icons.phone),
+                          leading: const Icon(Icons.phone),
                           title: Text(contacts[index]),
                           trailing: IconButton(
-                            icon: Icon(
+                            icon: const Icon(
                               Icons.delete,
-                              color: const Color.fromARGB(255, 120, 146, 192),
+                              color: Color.fromARGB(255, 120, 146, 192),
                             ),
                             onPressed: () => _removeContact(index),
                           ),

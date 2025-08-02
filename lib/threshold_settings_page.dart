@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ThresholdSettingsPage extends StatefulWidget {
-  const ThresholdSettingsPage({Key? key}) : super(key: key);
+  const ThresholdSettingsPage({super.key});
 
   @override
   State<ThresholdSettingsPage> createState() => _ThresholdSettingsPageState();
